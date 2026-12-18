@@ -54,6 +54,8 @@
       const ehAppsScript = url.protocol === 'https:' && url.hostname === 'script.google.com' &&
         /^\/macros\/s\/[A-Za-z0-9_-]+\/(exec|dev)$/.test(url.pathname);
       if (!ehAppsScript || !url.searchParams.get('k')) return null;
+      // O endereço /dev só funciona para o dono logado e não abre dentro de outra página.
+      if (url.pathname.endsWith('/dev')) return null;
       return url.toString();
     }
 
@@ -72,7 +74,7 @@
     document.getElementById('salvar').addEventListener('click', () => {
       const link = validar(document.getElementById('link').value);
       const erro = document.getElementById('erro');
-      if (!link) { erro.textContent = 'Link inválido. Copie o link completo do Registro de execução, com o final ?k=...'; return; }
+      if (!link) { erro.textContent = 'Link inválido. Use o link da implantação (termina em /exec) com o final ?k=... O link que termina em /dev não funciona aqui.'; return; }
       if (!gravarLink(link)) { erro.textContent = 'Não foi possível salvar neste navegador. Tente fora da aba anônima.'; return; }
       erro.textContent = '';
       abrirApp(link);
