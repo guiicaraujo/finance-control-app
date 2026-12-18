@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4f378a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Finance Control">
+  <title>Finance Control</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    html, body { margin: 0; height: 100%; background: #faf9fc; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1b1b1e; }
+    #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: none; background: #faf9fc; }
+    #setup { min-height: 100%; display: none; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+    .card { width: 100%; max-width: 420px; background: #fff; border-radius: 24px; padding: 28px; box-shadow: 0 10px 40px rgba(79,55,138,.12); text-align: center; }
+    .card img { width: 72px; height: 72px; border-radius: 18px; }
+    h1 { font-size: 22px; margin: 16px 0 6px; color: #4f378a; }
+    p { font-size: 14px; line-height: 1.5; color: #494551; margin: 0 0 18px; }
+    textarea { width: 100%; box-sizing: border-box; min-height: 92px; border: 1px solid #cbc4d2; border-radius: 14px; padding: 12px; font-size: 14px; resize: vertical; background: #f5f3f7; }
+    textarea:focus { outline: 2px solid #4f378a; border-color: transparent; }
+    button { width: 100%; margin-top: 14px; border: 0; border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 700; background: #4f378a; color: #fff; cursor: pointer; }
+    #erro { color: #ba1a1a; font-size: 13px; min-height: 18px; margin-top: 10px; }
+    small { display: block; margin-top: 16px; color: #7a7582; font-size: 12px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div id="setup">
+    <div class="card">
+      <img src="icon-192.png" alt="">
+      <h1>Conectar seu app</h1>
+      <p>Cole aqui o <b>link do seu app</b> (o que aparece no Registro de execução, terminando em <b>?k=...</b>). Isso é feito só uma vez neste aparelho.</p>
+      <textarea id="link" placeholder="https://script.google.com/macros/s/.../exec?k=..." autocomplete="off" spellcheck="false"></textarea>
+      <button id="salvar">Conectar</button>
+      <div id="erro"></div>
+      <small>O link fica guardado só neste aparelho. Para trocar depois, abra esta página com <b>?trocar</b> no final do endereço.</small>
+    </div>
+  </div>
+  <iframe id="app" title="Finance Control" allow="camera; clipboard-read; clipboard-write" referrerpolicy="no-referrer"></iframe>
+
+  <script>
+    const CHAVE = 'financeControl.appUrl';
+
+    function lerLink() { try { return localStorage.getItem(CHAVE) || ''; } catch (e) { return ''; } }
+    function gravarLink(v) { try { localStorage.setItem(CHAVE, v); return true; } catch (e) { return false; } }
+    function apagarLink() { try { localStorage.removeItem(CHAVE); } catch (e) {} }
+
+    // Aceita só o endereço de um app do Apps Script com a chave de acesso.
+    function validar(texto) {
+      let url;
+      try { url = new URL(String(texto).trim()); } catch (e) { return null; }
+      const ehAppsScript = url.protocol === 'https:' && url.hostname === 'script.google.com' &&
+        /^\/macros\/s\/[A-Za-z0-9_-]+\/(exec|dev)$/.test(url.pathname);
+      if (!ehAppsScript || !url.searchParams.get('k')) return null;
+      return url.toString();
+    }
+
+    function abrirApp(link) {
+      document.getElementById('setup').style.display = 'none';
+      const frame = document.getElementById('app');
+      frame.src = link;
+      frame.style.display = 'block';
+    }
+
+    function mostrarSetup() {
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('setup').style.display = 'flex';
+    }
+
+    document.getElementById('salvar').addEventListener('click', () => {
+      const link = validar(document.getElementById('link').value);
+      const erro = document.getElementById('erro');
+      if (!link) { erro.textContent = 'Link inválido. Copie o link completo do Registro de execução, com o final ?k=...'; return; }
+      if (!gravarLink(link)) { erro.textContent = 'Não foi possível salvar neste navegador. Tente fora da aba anônima.'; return; }
+      erro.textContent = '';
+      abrirApp(link);
+    });
+
+    const params = new URLSearchParams(location.search);
+    if (params.has('trocar')) {
+      apagarLink();
+      history.replaceState(null, '', location.pathname);
+    }
+    const salvo = validar(lerLink());
+    if (salvo) abrirApp(salvo); else mostrarSetup();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
